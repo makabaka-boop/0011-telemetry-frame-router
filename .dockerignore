@@ -1,0 +1,25 @@
+# 构建产物与缓存
+*.exe
+*.out
+*.test
+/cmd/server/server
+dist/
+node_modules/
+vendor/
+
+# Git 与编辑器
+.git/
+.gitignore
+.idea/
+.vscode/
+*.swp
+*.tmp
+
+# 评测相关文件（避免打包进镜像时产生干扰）
+BENZHI_README.md
+build_benzhi_docker.sh
+benzhi.Dockerfile
+
+# 其他运行期文件
+*.log
+.DS_Store

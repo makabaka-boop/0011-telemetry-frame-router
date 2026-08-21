@@ -147,20 +147,23 @@ func (s *Service) Delete(ctx context.Context, deviceNo, pointCode string) error 
 }
 
 // GetByDevice retrieves all enabled point mappings for a device (used by routing).
-func (s *Service) GetByDevice(ctx context.Context, deviceNo string) ([]model.PointMapping, error) {
+func (s *Service) GetByDevice(ctx context.Context, deviceNo string) ([]model.RoutingPoint, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT `+pointCols+` FROM point_mappings WHERE device_no=$1 AND status='enabled'`, deviceNo)
+		`SELECT `+pointCols+` FROM point_mappings WHERE device_no=$1 AND status='enabled' ORDER BY id`, deviceNo)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := make([]model.PointMapping, 0)
+	items := make([]model.RoutingPoint, 0)
+	scratch := make([]byte, 0, 256)
 	for rows.Next() {
-		p, err := scanPoint(rows)
+		scratch = scratch[:0]
+		p, nextScratch, err := scanRoutingPoint(rows, scratch)
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, *p)
+		scratch = nextScratch
+		items = append(items, p)
 	}
 	return items, rows.Err()
 }

@@ -26,6 +26,24 @@ type PointMapping struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// RoutingPoint is the compact point representation used while resolving a
+// telemetry frame.
+type RoutingPoint struct {
+	ID        int64
+	DeviceNo  string
+	PointCode []byte
+	PointType []byte
+	Unit      []byte
+	AlarmHigh *float64
+	AlarmLow  *float64
+}
+
+func (p RoutingPoint) PointCodeString() string { return string(p.PointCode) }
+
+func (p RoutingPoint) PointTypeString() string { return string(p.PointType) }
+
+func (p RoutingPoint) UnitString() string { return string(p.Unit) }
+
 type RouteConfig struct {
 	ID         int64     `json:"id"`
 	Name       string    `json:"name"`

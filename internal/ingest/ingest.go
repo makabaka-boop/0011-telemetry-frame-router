@@ -145,9 +145,9 @@ func (s *Service) Process(ctx context.Context, raw []byte) (*Result, error) {
 		return nil, &Error{Kind: KindInternal, Code: "INTERNAL", Message: "internal error"}
 	}
 	for _, m := range mappings {
-		if strings.TrimSpace(m.PointCode) == strings.TrimSpace(f.PointCode) {
-			pointType = m.PointType
-			unit = m.Unit
+		if strings.TrimSpace(m.PointCodeString()) == strings.TrimSpace(f.PointCode) {
+			pointType = m.PointTypeString()
+			unit = m.UnitString()
 			alarmHigh = m.AlarmHigh
 			alarmLow = m.AlarmLow
 			break

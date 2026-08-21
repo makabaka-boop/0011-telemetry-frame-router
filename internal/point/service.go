@@ -155,9 +155,15 @@ func (s *Service) GetByDevice(ctx context.Context, deviceNo string) ([]model.Rou
 	}
 	defer rows.Close()
 	items := make([]model.RoutingPoint, 0)
+	// scratch grows across rows: scanRoutingPoint appends each row's columns
+	// into scratch and returns slices that point into it. Resetting scratch to
+	// length zero between rows would keep the underlying array, so a later row
+	// whose fields are equal in length would write at the same offsets and
+	// overwrite the previous row's PointCode/PointType/Unit slices. By leaving
+	// the buffer appended, every row occupies a distinct, non-overlapping
+	// region and earlier rows stay intact.
 	scratch := make([]byte, 0, 256)
 	for rows.Next() {
-		scratch = scratch[:0]
 		p, nextScratch, err := scanRoutingPoint(rows, scratch)
 		if err != nil {
 			return nil, err

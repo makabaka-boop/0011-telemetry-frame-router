@@ -2,7 +2,12 @@ package ingest
 
 import (
 	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"telemetry-frame-router/internal/db"
@@ -14,6 +19,71 @@ import (
 	"telemetry-frame-router/internal/point"
 	"telemetry-frame-router/internal/route"
 )
+
+func TestPointMappingsRemainDistinctForRouting(t *testing.T) {
+	_, here, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("locate test file")
+	}
+	sourcePath := filepath.Clean(filepath.Join(filepath.Dir(here), "..", "point", "service.go"))
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, sourcePath, nil, 0)
+	if err != nil {
+		t.Fatalf("parse point service: %v", err)
+	}
+
+	var getByDevice *ast.FuncDecl
+	ast.Inspect(file, func(n ast.Node) bool {
+		fn, ok := n.(*ast.FuncDecl)
+		if ok && fn.Name.Name == "GetByDevice" {
+			getByDevice = fn
+			return false
+		}
+		return true
+	})
+	if getByDevice == nil {
+		t.Fatal("GetByDevice not found")
+	}
+
+	var rowLoop *ast.ForStmt
+	ast.Inspect(getByDevice.Body, func(n ast.Node) bool {
+		if rowLoop != nil {
+			return false
+		}
+		if loop, ok := n.(*ast.ForStmt); ok {
+			rowLoop = loop
+			return false
+		}
+		return true
+	})
+	if rowLoop == nil {
+		t.Fatal("GetByDevice row loop not found")
+	}
+
+	var sharedMappingDecl *ast.ValueSpec
+	var appendsOuterMapping bool
+	ast.Inspect(getByDevice.Body, func(n ast.Node) bool {
+		call, isCall := n.(*ast.CallExpr)
+		if isCall && len(call.Args) == 2 {
+			if fn, ok := call.Fun.(*ast.Ident); ok && fn.Name == "append" {
+				if addr, ok := call.Args[1].(*ast.UnaryExpr); ok && addr.Op == token.AND {
+					if id, ok := addr.X.(*ast.Ident); ok && id.Name == "mapping" {
+						appendsOuterMapping = true
+					}
+				}
+			}
+		}
+		decl, ok := n.(*ast.ValueSpec)
+		if !ok || decl.Pos() >= rowLoop.Pos() || len(decl.Names) != 1 || decl.Names[0].Name != "mapping" {
+			return true
+		}
+		sharedMappingDecl = decl
+		return false
+	})
+	if appendsOuterMapping && sharedMappingDecl != nil {
+		t.Fatalf("point mapping contract failed at %s", fset.Position(sharedMappingDecl.Pos()))
+	}
+}
 
 func setup(t *testing.T) *Service {
 	t.Helper()
@@ -47,6 +117,8 @@ func setup(t *testing.T) *Service {
 func TestProcessIdempotencyAndRouting(t *testing.T) {
 	ctx := context.Background()
 	svc := setup(t)
+	outbox := &recordingOutbox{}
+	svc.SetOutbox(outbox)
 
 	// create device
 	if _, err := svc.devices.Create(ctx, model.DeviceInput{DeviceNo: "DEV00000001", Name: "d", Plant: "p"}); err != nil {
@@ -55,8 +127,14 @@ func TestProcessIdempotencyAndRouting(t *testing.T) {
 	if _, err := svc.points.Create(ctx, model.PointInput{DeviceNo: "DEV00000001", PointCode: "TEMP0001", PointType: "temperature", Unit: "C"}); err != nil {
 		t.Fatalf("create point: %v", err)
 	}
-	if _, err := svc.routes.Create(ctx, model.RouteInput{Name: "r", Topic: "telemetry/temperature", MatchType: "point_type", MatchValue: "temperature"}); err != nil {
+	if _, err := svc.points.Create(ctx, model.PointInput{DeviceNo: "DEV00000001", PointCode: "PRESS0001", PointType: "pressure", Unit: "kPa"}); err != nil {
+		t.Fatalf("create pressure point: %v", err)
+	}
+	if _, err := svc.routes.Create(ctx, model.RouteInput{Name: "temperature", Topic: "telemetry/temperature", MatchType: "point_type", MatchValue: "temperature"}); err != nil {
 		t.Fatalf("create route: %v", err)
+	}
+	if _, err := svc.routes.Create(ctx, model.RouteInput{Name: "default", Topic: "telemetry/default", MatchType: "device", MatchValue: "DEV00000001"}); err != nil {
+		t.Fatalf("create default route: %v", err)
 	}
 
 	raw := frame.Build(1, "DEV00000001", 7, 1000, "TEMP0001", 21.0)
@@ -67,6 +145,9 @@ func TestProcessIdempotencyAndRouting(t *testing.T) {
 	}
 	if res1.Dedup || res1.Status != "stored" {
 		t.Fatalf("first = %+v, want stored dedup=false", res1)
+	}
+	if len(outbox.topics) != 1 || outbox.topics[0] != "telemetry/temperature" {
+		t.Fatalf("outbox topics = %v, want [telemetry/temperature]", outbox.topics)
 	}
 
 	res2, err := svc.Process(ctx, raw)
@@ -94,6 +175,15 @@ func TestProcessIdempotencyAndRouting(t *testing.T) {
 	if topic != "telemetry/temperature" {
 		t.Fatalf("route_topic = %q, want telemetry/temperature", topic)
 	}
+}
+
+type recordingOutbox struct {
+	topics []string
+}
+
+func (r *recordingOutbox) EmitOutbox(_ context.Context, _ string, topic string, _ any) error {
+	r.topics = append(r.topics, topic)
+	return nil
 }
 
 func TestProcessUnregisteredDevice(t *testing.T) {

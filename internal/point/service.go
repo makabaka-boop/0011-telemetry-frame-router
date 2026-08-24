@@ -158,8 +158,12 @@ func (s *Service) GetByDevice(ctx context.Context, deviceNo string) ([]*model.Po
 	}
 	defer rows.Close()
 	items := make([]*model.PointMapping, 0)
-	var mapping model.PointMapping
 	for rows.Next() {
+		// Declare a fresh struct per row so each appended pointer owns a
+		// distinct value. Reusing a single variable across iterations makes
+		// every returned pointer alias the same struct, leaving all entries
+		// holding the last scanned row and breaking point selection in ingest.
+		var mapping model.PointMapping
 		if err := scanPointInto(rows, &mapping); err != nil {
 			return nil, err
 		}

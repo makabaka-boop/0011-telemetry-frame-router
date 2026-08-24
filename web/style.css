@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #1e293b; color: #fff; }
+header h1 { font-size: 18px; margin: 0; }
+.health { font-size: 13px; padding: 4px 10px; border-radius: 12px; background: #334155; }
+.health.ok { background: #15803d; }
+.health.err { background: #b91c1c; }
+
+nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+nav button { border: none; background: transparent; padding: 8px 14px; cursor: pointer; border-radius: 6px; font-size: 14px; }
+nav button.active { background: #2563eb; color: #fff; }
+
+main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 16px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eef2f6; }
+th { background: #f8fafc; }
+
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+form label { display: flex; flex-direction: column; font-size: 12px; color: #555; gap: 3px; }
+input, select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; }
+button.action { padding: 8px 14px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+button.action:hover { background: #1d4ed8; }
+
+.errorbox { background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: none; }
+.successbox { background: #dcfce7; color: #15803d; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: none; }
+.mono { font-family: monospace; white-space: pre-wrap; word-break: break-all; }
+textarea { width: 100%; min-height: 90px; font-family: monospace; }

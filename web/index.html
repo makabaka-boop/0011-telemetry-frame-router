@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>工业遥测帧路由服务</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>遥测帧协议解析与事件路由</h1>
+    <div id="health" class="health">检查中…</div>
+  </header>
+
+  <nav>
+    <button data-page="dashboard" class="active">仪表盘</button>
+    <button data-page="devices">设备管理</button>
+    <button data-page="points">测点映射</button>
+    <button data-page="routes">路由配置</button>
+    <button data-page="records">解析记录</button>
+    <button data-page="drops">丢弃日志</button>
+    <button data-page="history">变更历史</button>
+    <button data-page="stats">统计概览</button>
+    <button data-page="alerts">告警</button>
+    <button data-page="outbox">下行队列</button>
+    <button data-page="import">批量导入</button>
+    <button data-page="debug">帧上报调试</button>
+  </nav>
+
+  <main id="content"></main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

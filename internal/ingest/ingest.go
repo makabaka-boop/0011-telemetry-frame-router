@@ -40,6 +40,11 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Message }
 
+// Unwrap exposes the wrapped cause so errors.Is / errors.As can traverse the
+// underlying frame parse error (e.g. frame.ErrCRC). Without this the HTTP
+// error mapper cannot distinguish a CRC failure from a generic invalid frame.
+func (e *Error) Unwrap() error { return e.Cause }
+
 type Result struct {
 	Status   string `json:"status"`
 	Dedup    bool   `json:"dedup"`
